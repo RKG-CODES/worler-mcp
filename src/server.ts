@@ -2,7 +2,6 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { config } from "./config.js";
-import { registerWorkerTools } from "./tools/workers.js";
 import { registerAppointmentTools } from "./tools/appointments.js";
 import type { AuthenticatedMcpUser } from "./types/api.js";
 
@@ -46,7 +45,6 @@ async function getSession() {
   };
 }
 
-registerWorkerTools(server, getSession);
 registerAppointmentTools(server, getSession);
 
 export async function startServer() {
