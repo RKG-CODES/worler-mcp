@@ -90,9 +90,7 @@ async function runTest(role: "user" | "worker") {
       arguments: {}
     });
 
-    const appointmentText = appointments.content
-      .map((item) => item.type === "text" ? item.text : "")
-      .join("");
+    const appointmentText = extractText(appointments);
 
     const appointmentData = JSON.parse(appointmentText);
 
@@ -112,9 +110,7 @@ async function runTest(role: "user" | "worker") {
       arguments: {}
     });
 
-    const scoreText = score.content
-      .map((item) => item.type === "text" ? item.text : "")
-      .join("");
+const scoreText = extractText(score);
 
     const scoreData = JSON.parse(scoreText);
 
