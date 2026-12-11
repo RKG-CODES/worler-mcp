@@ -15,7 +15,7 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "worler-mcp" });
 });
 
-app.post("/mcp", async (req, res) => {
+app.all("/mcp", async (req, res) => {
   try {
     const authorization = req.headers.authorization || "";
 
