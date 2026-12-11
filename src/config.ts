@@ -20,6 +20,10 @@ try {
 
 export const config = {
   worlerApiUrl: worlerApiUrl.replace(/\/+$/, ""),
-  worlerApiKey: requiredEnv("WORLER_API_KEY"),
-  mcpApiToken: requiredEnv("MCP_API_TOKEN")
+
+  // Used only by local STDIO mode.
+  mcpApiToken: process.env.MCP_API_TOKEN?.trim() || "",
+
+  // Optional for now; we'll remove it if no code uses it.
+  worlerApiKey: process.env.WORLER_API_KEY?.trim() || ""
 };
