@@ -5,45 +5,115 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { registerAppointmentTools } from "./tools/appointments.js";
 import { registerScoreTools } from "./tools/scores.js";
 
-const server = new McpServer({
-  name: "worler-mcp-test",
-  version: "0.1.0"
-});
+const originalFetch = globalThis.fetch;
 
-const getSession = async () => ({
-  user: { userId: 1, role: "user" as const },
-  accessToken: "TEST-ONLY-NOT-A-REAL-TOKEN"
-});
+async function runTest(role: "user" | "worker") {
+  globalThis.fetch = async (url) => {
+    const endpoint = String(url);
 
-registerAppointmentTools(server, getSession);
-registerScoreTools(server, getSession);
+    if (endpoint.endsWith("/api/mcp/appointments")) {
+      return Response.json({
+        appointments: [{
+          id: 101,
+          panelId: 22,
+          category: "Electrician",
+          status: "pending",
+          createdAt: "2026-12-11T10:00:00Z",
+          problemDescription: "TEST ONLY: Electrical repair"
+        }]
+      });
+    }
 
-const client = new Client({
-  name: "worler-test-client",
-  version: "0.1.0"
-});
+    if (endpoint.endsWith("/api/mcp/score")) {
+      return Response.json({
+        role,
+        score: 85,
+        reason: "TEST ONLY: Good account activity"
+      });
+    }
 
-const [clientTransport, serverTransport] =
-  InMemoryTransport.createLinkedPair();
+    throw new Error("Unexpected mock API request");
+  };
 
-await server.connect(serverTransport);
-await client.connect(clientTransport);
+  const server = new McpServer({
+    name: "worler-mcp-test",
+    version: "0.1.0"
+  });
 
-const result = await client.listTools();
+  const getSession = async () => ({
+    user: { userId: 1, role },
+    accessToken: "TEST-ONLY"
+  });
 
-const names = result.tools.map(tool => tool.name).sort();
+  registerAppointmentTools(server, getSession);
+  registerScoreTools(server, getSession);
 
-console.log("Discovered tools:");
-console.log(names);
+  const client = new Client({
+    name: "worler-test-client",
+    version: "0.1.0"
+  });
 
-if (
-  JSON.stringify(names) !==
-  JSON.stringify(["get_my_appointments", "get_my_score"])
-) {
-  throw new Error("Unexpected MCP tool list!");
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+
+  try {
+    const appointments = await client.callTool({
+      name: "get_my_appointments",
+      arguments: {}
+    });
+
+    const appointmentText = appointments.content
+      .map((item) => item.type === "text" ? item.text : "")
+      .join("");
+
+    const appointmentData = JSON.parse(appointmentText);
+
+    if (appointmentData.count !== 1) {
+      throw new Error(`${role}: appointment count failed`);
+    }
+
+    const hasDescription =
+      "problemDescription" in appointmentData.appointments[0];
+
+    if (hasDescription !== (role === "worker")) {
+      throw new Error(`${role}: description privacy test failed`);
+    }
+
+    const score = await client.callTool({
+      name: "get_my_score",
+      arguments: {}
+    });
+
+    const scoreText = score.content
+      .map((item) => item.type === "text" ? item.text : "")
+      .join("");
+
+    const scoreData = JSON.parse(scoreText);
+
+    if (
+      scoreData.role !== role ||
+      scoreData.score !== 85 ||
+      typeof scoreData.reason !== "string"
+    ) {
+      throw new Error(`${role}: score test failed`);
+    }
+
+    console.log(`${role}: appointment test PASSED`);
+    console.log(`${role}: score test PASSED`);
+  } finally {
+    await client.close();
+    await server.close();
+  }
 }
 
-console.log("SUCCESS: Exactly two tools discovered.");
+try {
+  await runTest("user");
+  await runTest("worker");
 
-await client.close();
-await server.close();
+  console.log("ALL MOCK EXECUTION TESTS PASSED");
+} finally {
+  globalThis.fetch = originalFetch;
+}
