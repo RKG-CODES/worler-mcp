@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { config } from "./config.js";
 import { registerAppointmentTools } from "./tools/appointments.js";
+import { registerScoreTools } from "./tools/scores.js";
 import type { AuthenticatedMcpUser } from "./types/api.js";
 
 const server = new McpServer({
@@ -46,6 +47,7 @@ async function getSession() {
 }
 
 registerAppointmentTools(server, getSession);
+registerScoreTools(server, getSession);
 
 export async function startServer() {
   const transport = new StdioServerTransport();
