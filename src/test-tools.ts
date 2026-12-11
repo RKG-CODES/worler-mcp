@@ -6,6 +6,31 @@ import { registerAppointmentTools } from "./tools/appointments.js";
 import { registerScoreTools } from "./tools/scores.js";
 
 const originalFetch = globalThis.fetch;
+function extractText(result: unknown): string {
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    !("content" in result) ||
+    !Array.isArray(result.content)
+  ) {
+    throw new Error("Invalid MCP tool response");
+  }
+
+  return result.content.map((item: unknown) => {
+    if (
+      typeof item === "object" &&
+      item !== null &&
+      "type" in item &&
+      item.type === "text" &&
+      "text" in item &&
+      typeof item.text === "string"
+    ) {
+      return item.text;
+    }
+
+    return "";
+  }).join("");
+}
 
 async function runTest(role: "user" | "worker") {
   globalThis.fetch = async (url) => {
