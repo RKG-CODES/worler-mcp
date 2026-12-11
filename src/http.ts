@@ -93,6 +93,24 @@ app.all("/mcp", async (req, res) => {
   }
 });
 
+
+app.get("/.well-known/oauth-protected-resource", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300");
+
+  res.json({
+    resource: "https://worler-mcp.onrender.com/mcp",
+    authorization_servers: [
+      "https://worler.onrender.com"
+    ],
+    scopes_supported: [
+      "appointments:read",
+      "score:read"
+    ],
+    bearer_methods_supported: ["header"]
+  });
+});
+
+
 const port = Number(process.env.PORT || 3000);
 
 app.listen(port, "0.0.0.0", () => {
