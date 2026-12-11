@@ -24,6 +24,9 @@ app.all("/mcp", async (req, res) => {
     }
 
     const token = authorization.slice(7).trim();
+    if (!token) {
+  return res.status(401).json({ error: "Bearer token required." });
+    }
 
     const authResponse = await fetch(
       `${config.worlerApiUrl}/api/mcp/me`,
