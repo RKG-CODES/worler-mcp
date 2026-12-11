@@ -85,6 +85,19 @@ async function runTest(role: "user" | "worker") {
   await client.connect(clientTransport);
 
   try {
+        const listed = await client.listTools();
+
+    const toolNames = listed.tools.map((tool) => tool.name);
+
+    if (
+      !toolNames.includes("get_my_appointments") ||
+      !toolNames.includes("get_my_score") ||
+      toolNames.length !== 2
+    ) {
+      throw new Error("MCP tool discovery test failed");
+    }
+
+    console.log(`${role}: MCP tool discovery PASSED`);
     const appointments = await client.callTool({
       name: "get_my_appointments",
       arguments: {}
