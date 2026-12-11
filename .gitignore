@@ -155,3 +155,14 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+# WORLER MCP secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and compiled TypeScript
+node_modules/
+dist/
+
+# TypeScript cache
+*.tsbuildinfo
