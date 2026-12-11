@@ -30,7 +30,11 @@ async function getSession() {
   const data = await response.json() as {
     user: AuthenticatedMcpUser;
   };
-
+  if (!config.mcpApiToken) {
+    throw new Error(
+      "MCP_API_TOKEN is required for local STDIO mode."
+    );
+  }
   if (
     !data.user ||
     !Number.isSafeInteger(data.user.userId) ||
